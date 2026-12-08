@@ -17,6 +17,7 @@ describe('HANDLED session authentication', () => {
 
   it('reads the requested cookie and compares credentials safely', () => {
     expect(cookieValue('theme=blue; ace_session=abc.def; x=1', 'ace_session')).toBe('abc.def')
+    expect(cookieValue('ace_session=%ZZ', 'ace_session')).toBe('')
     expect(safeEqual('SAMPLE-PASSWORD', 'SAMPLE-PASSWORD')).toBe(true)
     expect(safeEqual('SAMPLE-PASSWORD', 'sample-password')).toBe(false)
   })

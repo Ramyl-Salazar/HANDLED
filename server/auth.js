@@ -82,7 +82,12 @@ export function readRequestToken(token, secret, now = Date.now()) {
 
 export function cookieValue(cookieHeader, name) {
   const entry = String(cookieHeader ?? '').split(';').map((item) => item.trim()).find((item) => item.startsWith(`${name}=`))
-  return entry ? decodeURIComponent(entry.slice(name.length + 1)) : ''
+  if (!entry) return ''
+  try {
+    return decodeURIComponent(entry.slice(name.length + 1))
+  } catch {
+    return ''
+  }
 }
 
 export function sessionCookie(token, production = process.env.VERCEL_ENV !== 'development') {
