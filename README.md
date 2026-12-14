@@ -66,6 +66,7 @@ The shared demo contains synthetic nurses and requests. The `acesalazar` client 
 - Daily summary rows for `6`, `2`, `N`, `REST`, and leave.
 - Formatted Excel request template and color-coded, print-ready schedule export.
 - Monthly and yearly reports across generated two-week periods.
+- Annual VL Matrix 2027, kept separate from the two-week schedule. Staff plot exactly 7 mandatory leave days through their own link, on Monday–Friday working days, on or after their 2027 anniversary (taken from the date hired). Weekends and holidays are blocked. October–December anniversaries run to the day before the 2028 anniversary. The head nurse sets when the link closes, can close it early or finalize the matrix, and remains the only editor afterwards. The head nurse view shows a year and month calendar of who is on leave, the matrix table, an editable holiday list, and an Excel export (Leave Matrix, Daily Coverage, Holidays). Staff see their own days and per-day counts of colleagues on leave, never names.
 - An opt-in 11-step tutorial that spotlights the exact controls being explained.
 - Responsive layouts, keyboard navigation, visible focus, reduced-motion support, and accessible labels.
 

@@ -1,0 +1,819 @@
+/* Annual VL matrix: head-nurse page, edit dialog, and staff link. Uses HANDLED tokens from styles.css. */
+.vl-view {
+  display: grid;
+  gap: 16px;
+}
+.vl-view > .request-help {
+  margin: 0;
+}
+.vl-view .request-help p {
+  font-size: 10px;
+}
+.request-help.vl-warning {
+  border-color: #f0cf9b;
+  background: var(--amber-soft);
+}
+.request-help.vl-warning svg {
+  color: var(--amber);
+}
+.vl-eyebrow {
+  color: var(--teal);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+}
+.vl-ext {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  color: #8a4f0f;
+  background: var(--amber-soft);
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* status pills */
+.vl-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 800;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.vl-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.vl-pill.complete,
+.vl-pill.link-open {
+  color: #187352;
+  background: #e4f5ec;
+}
+.vl-pill.pending,
+.vl-pill.link-none,
+.vl-pill.link-closed {
+  color: var(--muted);
+  background: #eef1f7;
+}
+.vl-pill.incomplete,
+.vl-pill.unsaved {
+  color: #a45d14;
+  background: var(--amber-soft);
+}
+.vl-pill.check {
+  color: var(--red);
+  background: var(--red-soft);
+}
+.vl-pill.link-finalized {
+  color: var(--forest);
+  background: var(--teal-soft);
+}
+
+/* link panel */
+.vl-link {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  background: #f8faff;
+}
+.vl-link.open {
+  border-color: #a8cbbb;
+  background: #f5fbf8;
+}
+.vl-link-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+.vl-link-copy h3 {
+  margin: 5px 0 4px;
+  font-size: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vl-link-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+.vl-link-controls {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  min-width: 0;
+}
+.vl-link-controls > small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.vl-link-controls .request-link-row input {
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--muted);
+  background: #fff;
+  font-size: 9px;
+}
+.vl-duration {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.vl-duration label,
+.vl-holiday-form label {
+  display: grid;
+  gap: 5px;
+}
+.vl-duration label > span,
+.vl-holiday-form label > span {
+  color: #405174;
+  font-size: 9px;
+  font-weight: 750;
+}
+.vl-duration select,
+.vl-duration input,
+.vl-tools select,
+.vl-holiday-form input {
+  height: 36px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: 5px;
+  color: var(--ink);
+  background: #fff;
+  font-size: 10px;
+}
+.vl-link .primary-button,
+.vl-link .secondary-button,
+.vl-view .content-heading .secondary-button,
+.vl-holiday-form .primary-button {
+  height: 36px;
+  padding: 0 13px;
+}
+
+/* summary tiles */
+.vl-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+.vl-stats > div {
+  min-width: 0;
+  padding: 13px 15px;
+  display: grid;
+  gap: 3px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.vl-stats span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 800;
+}
+.vl-stats strong {
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+}
+.vl-stats small {
+  color: var(--quiet);
+  font-size: 9px;
+}
+.vl-stats i {
+  height: 6px;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e8edf7;
+}
+.vl-stats i b {
+  display: block;
+  height: 100%;
+  background: #2f8a5f;
+}
+
+/* calendar matrix */
+.vl-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.vl-seg {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+.vl-seg button {
+  height: 34px;
+  padding: 0 12px;
+  border: 0;
+  color: var(--muted);
+  background: #fff;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 800;
+}
+.vl-seg button + button {
+  border-left: 1px solid var(--line-strong);
+}
+.vl-seg button[aria-pressed="true"] {
+  color: #fff;
+  background: var(--forest);
+}
+.vl-cal-layout {
+  padding: 18px 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 18px;
+}
+.vl-year {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px 18px;
+}
+.vl-mini h4 {
+  margin: 0 0 6px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+}
+.vl-mini h4 button {
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 850;
+}
+.vl-mini h4 button:hover {
+  color: var(--teal);
+  text-decoration: underline;
+}
+.vl-mini h4 span {
+  color: var(--quiet);
+  font-size: 9px;
+  font-weight: 600;
+}
+.vl-pm-dow,
+.vl-mini-grid,
+.vl-pm-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+}
+.vl-pm-dow span {
+  color: var(--quiet);
+  font-size: 9px;
+  font-weight: 700;
+  text-align: center;
+}
+.vl-mini-grid button {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  color: var(--ink);
+  background: #f5f7fc;
+  cursor: pointer;
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.vl-mini-grid button.weekend,
+.vl-legend i.weekend {
+  color: #a5afc4;
+  background: #eef1f7;
+}
+.vl-mini-grid button.holiday,
+.vl-legend i.holiday,
+.vl-big-grid > div.holiday {
+  color: #a5afc4;
+  background: repeating-linear-gradient(135deg, #eef1f7, #eef1f7 3px, #fff 3px, #fff 6px);
+}
+.vl-mini-grid button.h1,
+.vl-legend i.h1 {
+  background: #dbe6ff;
+}
+.vl-mini-grid button.h2,
+.vl-legend i.h2 {
+  background: #a9c1fb;
+}
+.vl-mini-grid button.h3,
+.vl-legend i.h3 {
+  color: #fff;
+  background: #5f87e6;
+}
+.vl-mini-grid button.h4,
+.vl-legend i.h4 {
+  color: #fff;
+  background: var(--forest);
+  font-weight: 800;
+}
+.vl-mini-grid button.mine,
+.vl-legend i.mine {
+  box-shadow: inset 0 0 0 2px #d98a1c;
+  font-weight: 850;
+}
+.vl-mini-grid button.dim {
+  opacity: 0.35;
+}
+.vl-mini-grid button.selected {
+  outline: 2px solid #d98a1c;
+  outline-offset: 1px;
+}
+.vl-legend {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 9px;
+}
+.vl-legend i {
+  width: 13px;
+  height: 13px;
+  margin-right: 5px;
+  display: inline-block;
+  vertical-align: -3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+}
+.vl-day-panel {
+  align-self: start;
+  position: sticky;
+  top: 12px;
+  padding: 14px;
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: #f8faff;
+}
+.vl-day-panel h3 {
+  margin: 0;
+  font-size: 12px;
+}
+.vl-day-panel p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+.vl-day-panel ul {
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+  list-style: none;
+}
+.vl-day-panel li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+}
+.vl-day-panel .secondary-button {
+  justify-self: start;
+  height: 32px;
+  padding: 0 11px;
+}
+.vl-avatar {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--teal);
+  background: var(--teal-soft);
+  font-size: 9px;
+  font-weight: 850;
+}
+.vl-month-head {
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.vl-month-head h3 {
+  margin: 0;
+  font-size: 15px;
+}
+.vl-month-head .secondary-button {
+  height: 32px;
+  padding: 0 11px;
+}
+.vl-big-dow,
+.vl-big-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.vl-big-dow span {
+  padding-bottom: 4px;
+  color: var(--quiet);
+  font-size: 9px;
+  font-weight: 800;
+  text-align: center;
+}
+.vl-big-grid > div {
+  min-width: 0;
+  min-height: 78px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.vl-big-grid > div.pad {
+  border: 0;
+  background: transparent;
+}
+.vl-big-grid > div.weekend {
+  background: #eef1f7;
+}
+.vl-big-num {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+}
+.vl-big-num em {
+  overflow: hidden;
+  color: var(--quiet);
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vl-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.vl-chip {
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: var(--teal);
+  background: var(--teal-soft);
+  font-size: 8px;
+  font-weight: 850;
+}
+.vl-chip.highlight {
+  color: #8a4f0f;
+  background: var(--amber-soft);
+  outline: 1px solid #d98a1c;
+}
+.vl-chip.more {
+  color: var(--muted);
+  background: #eef1f7;
+}
+
+/* matrix table */
+.vl-table-wrap {
+  overflow-x: auto;
+}
+.vl-table {
+  width: 100%;
+  min-width: 820px;
+  border-collapse: collapse;
+}
+.vl-table th {
+  padding: 10px 14px;
+  color: var(--muted);
+  background: #f8faff;
+  border-bottom: 1px solid var(--line);
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.vl-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 10px;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+}
+.vl-table tr:last-child td {
+  border-bottom: 0;
+}
+.vl-table td small {
+  display: block;
+  margin-top: 3px;
+  color: var(--quiet);
+  font-size: 8px;
+}
+.vl-table .secondary-button {
+  height: 30px;
+  padding: 0 10px;
+}
+.vl-person {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.vl-person strong {
+  display: block;
+  font-size: 10px;
+}
+.vl-dates {
+  max-width: 380px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.vl-dates > span {
+  padding: 1px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-size: 9px;
+  white-space: nowrap;
+}
+.vl-dates > span.bad {
+  color: var(--red);
+  border-color: var(--red);
+}
+.vl-dates > span.empty {
+  color: var(--quiet);
+  border-style: dashed;
+}
+.vl-dates > span.removable {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 2px;
+}
+.vl-dates > span.removable button {
+  padding: 0 3px;
+  display: grid;
+  border: 0;
+  color: var(--quiet);
+  background: none;
+  cursor: pointer;
+}
+.vl-dates > span.removable button:hover {
+  color: var(--red);
+}
+
+/* holidays */
+.vl-holidays {
+  padding: 16px 20px 20px;
+}
+.vl-holidays ul {
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 20px;
+  list-style: none;
+}
+.vl-holidays li {
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 10px;
+}
+.vl-holidays li small {
+  color: var(--quiet);
+}
+.vl-holidays li button {
+  padding: 4px;
+  display: grid;
+  border: 0;
+  color: var(--quiet);
+  background: none;
+  cursor: pointer;
+}
+.vl-holidays li button:hover {
+  color: var(--red);
+}
+.vl-holiday-form {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 170px minmax(0, 320px) auto;
+  align-items: end;
+  justify-content: start;
+  gap: 8px;
+}
+
+/* year-at-a-glance picker (staff + edit dialog) */
+.vl-bar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding: 10px 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+.vl-bar strong {
+  margin-right: 4px;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.vl-bar .primary-button,
+.vl-bar .secondary-button {
+  height: 34px;
+  padding: 0 13px;
+}
+.vl-bar small {
+  color: var(--muted);
+  font-size: 10px;
+}
+.vl-note {
+  margin: 10px 0 14px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.vl-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 18px 22px;
+}
+.vl-pm h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+}
+.vl-pm-grid {
+  gap: 2px;
+}
+.vl-pm-grid button {
+  position: relative;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: var(--ink);
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+.vl-pm-grid button:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1.5px var(--forest);
+}
+.vl-pm-grid button.off {
+  color: #b3bccd;
+  font-weight: 500;
+  cursor: not-allowed;
+}
+.vl-pm-grid button.holiday {
+  color: #a5afc4;
+  background: #eef1f7;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+.vl-pm-grid button.on {
+  color: #fff;
+  background: var(--forest);
+}
+.vl-pm-grid button.full {
+  opacity: 0.5;
+}
+.vl-pm-grid button:disabled:not(.on):not(.off):not(.holiday) {
+  cursor: default;
+}
+.vl-num {
+  position: relative;
+}
+.vl-pm-grid sup {
+  position: absolute;
+  top: -5px;
+  left: calc(100% + 1px);
+  color: #c87510;
+  font-size: 8px;
+  font-weight: 850;
+  line-height: 1;
+}
+.vl-pm-grid button.on sup {
+  color: #fff;
+}
+.vl-staff-record .vl-table-wrap {
+  margin-top: 20px;
+  border: 1px solid var(--line);
+}
+
+/* staff page */
+.vl-staff-brand,
+.vl-staff-card {
+  width: min(1120px, 100%);
+}
+.vl-staff-record .staff-request-heading p {
+  line-height: 1.8;
+}
+
+/* edit dialog */
+.vl-dialog {
+  width: min(1060px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 0 22px 22px;
+  background: #fff;
+  box-shadow: var(--shadow);
+}
+.vl-dialog > header {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 20px 0 6px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  background: #fff;
+}
+.vl-dialog h2 {
+  margin: 5px 0 4px;
+  font-size: 18px;
+}
+.vl-dialog header p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+}
+.vl-dialog .vl-bar {
+  top: 70px;
+  margin-bottom: 14px;
+}
+
+@media (max-width: 1180px) {
+  .vl-cal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vl-day-panel {
+    position: static;
+  }
+  .vl-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .vl-link {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vl-link .request-portal-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .vl-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vl-cal-layout,
+  .vl-holidays {
+    padding: 14px;
+  }
+  .vl-holiday-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vl-big-grid > div {
+    min-height: 54px;
+    padding: 3px;
+  }
+  .vl-big-num em {
+    display: none;
+  }
+  .vl-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vl-pm-grid button {
+    height: 36px;
+    font-size: 12px;
+  }
+  .vl-dialog {
+    padding: 0 14px 16px;
+  }
+  .vl-dialog .vl-bar {
+    position: static;
+  }
+}

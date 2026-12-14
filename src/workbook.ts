@@ -517,3 +517,137 @@ export async function rowsFromPreferenceWorkbook(
   }
   return result;
 }
+
+export type VlWorkbookRow = {
+  id: string;
+  name: string;
+  dateHired: string;
+  window: { start: string; end: string; extended: boolean } | null;
+  picks: string[];
+  status: string;
+};
+
+const excelDate = (iso: string) => {
+  const [year, month, day] = iso.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day));
+};
+
+export async function buildVlMatrixWorkbookBuffer(
+  rows: VlWorkbookRow[],
+  holidays: { date: string; name: string; provisional: boolean }[],
+  teamLabel: string,
+  year = 2027,
+) {
+  const { Workbook } = await import("exceljs");
+  const workbook = new Workbook();
+  workbook.creator = "HANDLED — Hospital Automated Nurse Duty Lineup & Equitable Distribution";
+  workbook.created = new Date();
+  const header = (row: import("exceljs").Row) => {
+    row.eachCell((cell) => {
+      cell.font = { bold: true, color: { argb: colors.white } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colors.cobalt } };
+      cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
+      cell.border = { bottom: { style: "thin", color: { argb: colors.border } } };
+    });
+    row.height = 22;
+  };
+
+  const matrix = workbook.addWorksheet("Leave Matrix", {
+    views: [{ state: "frozen", xSplit: 2, ySplit: 3, showGridLines: false }],
+    pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 },
+  });
+  matrix.mergeCells(1, 1, 1, 14);
+  const title = matrix.getCell(1, 1);
+  title.value = `HANDLED · ${year} MANDATORY LEAVE MATRIX`;
+  title.font = { bold: true, size: 16, color: { argb: colors.white } };
+  title.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colors.darkCobalt } };
+  title.alignment = { vertical: "middle", indent: 1 };
+  matrix.getRow(1).height = 30;
+  matrix.mergeCells(2, 1, 2, 14);
+  const subtitle = matrix.getCell(2, 1);
+  subtitle.value = `${teamLabel} · 7 days, Mon–Fri, no holidays, on or after the ${year} anniversary · exported ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+  subtitle.font = { bold: true, size: 10, color: { argb: colors.cobalt } };
+  subtitle.fill = { type: "pattern", pattern: "solid", fgColor: { argb: colors.paleBlue } };
+  header(
+    matrix.addRow([
+      "Employee ID", "Name", "Anniversary", "Window Start", "Window End",
+      "Leave 1", "Leave 2", "Leave 3", "Leave 4", "Leave 5", "Leave 6", "Leave 7",
+      "Days Entered", "Status",
+    ]),
+  );
+  rows.forEach((row) => {
+    const added = matrix.addRow([
+      row.id,
+      row.name,
+      row.dateHired ? excelDate(row.dateHired) : "",
+      row.window ? excelDate(row.window.start) : "",
+      row.window ? excelDate(row.window.end) : "",
+      ...Array.from({ length: 7 }, (_, index) => (row.picks[index] ? excelDate(row.picks[index]) : "")),
+      row.picks.length,
+      row.status,
+    ]);
+    added.eachCell((cell, column) => {
+      cell.border = { bottom: { style: "hair", color: { argb: colors.border } } };
+      if (column >= 3 && column <= 12) cell.numFmt = "dd-mmm-yyyy";
+      if (column !== 2) cell.alignment = { horizontal: "center" };
+    });
+    const status = added.getCell(14);
+    status.font = {
+      bold: true,
+      color: { argb: row.status === "Complete" ? "FF187352" : row.status === "Pending" ? colors.muted : "FFA45D14" },
+    };
+  });
+  matrix.columns.forEach((column, index) => {
+    column.width = index === 1 ? 34 : index === 0 ? 13 : index === 13 ? 13 : 12.5;
+  });
+
+  const coverage = workbook.addWorksheet("Daily Coverage", {
+    views: [{ state: "frozen", ySplit: 1, showGridLines: false }],
+  });
+  header(coverage.addRow(["Date", "Day", "Type", "Holiday", "Staff on leave", "Names"]));
+  const holidayMap = Object.fromEntries(holidays.map((holiday) => [holiday.date, holiday.name]));
+  const lastDate = rows.reduce(
+    (latest, row) => (row.window && row.window.end > latest ? row.window.end : latest),
+    `${year}-12-31`,
+  );
+  for (let cursor = excelDate(`${year}-01-01`); cursor <= excelDate(lastDate); cursor.setUTCDate(cursor.getUTCDate() + 1)) {
+    const iso = cursor.toISOString().slice(0, 10);
+    const weekday = cursor.getUTCDay();
+    const onLeave = rows.filter((row) => row.picks.includes(iso));
+    const added = coverage.addRow([
+      new Date(cursor),
+      cursor.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short" }),
+      holidayMap[iso] ? "Holiday" : weekday === 0 || weekday === 6 ? "Weekend" : "Working day",
+      holidayMap[iso] ?? "",
+      onLeave.length,
+      onLeave.map((row) => row.name).join("; "),
+    ]);
+    added.getCell(1).numFmt = "dd-mmm-yyyy";
+    if (onLeave.length >= 3)
+      added.getCell(5).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFE7A8" } };
+  }
+  coverage.columns.forEach((column, index) => {
+    column.width = [14, 7, 13, 30, 15, 80][index];
+  });
+
+  const holidaySheet = workbook.addWorksheet("Holidays", { views: [{ showGridLines: false }] });
+  header(holidaySheet.addRow(["Date", "Holiday", "Provisional"]));
+  holidays.forEach((holiday) => {
+    const added = holidaySheet.addRow([excelDate(holiday.date), holiday.name, holiday.provisional ? "Yes" : ""]);
+    added.getCell(1).numFmt = "dd-mmm-yyyy";
+  });
+  holidaySheet.columns.forEach((column, index) => {
+    column.width = [14, 40, 12][index];
+  });
+
+  return (await workbook.xlsx.writeBuffer()) as ArrayBuffer;
+}
+
+export async function downloadVlMatrixWorkbook(
+  rows: VlWorkbookRow[],
+  holidays: { date: string; name: string; provisional: boolean }[],
+  teamLabel: string,
+  filename: string,
+) {
+  saveBuffer(filename, await buildVlMatrixWorkbookBuffer(rows, holidays, teamLabel));
+}
