@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { database, ensureSchema } from "../server/db.js";
 import { isSameOrigin, json, userFromRequest } from "../server/auth.js";
+import { cleanVlMatrix } from "../server/vlMatrix.js";
 
 const preferenceValues = new Set([
   "preferred",
@@ -151,13 +152,16 @@ function cleanWorkspaceEntry(entry, fallbackId, fallbackName, now) {
   const updatedAt = /^\d{4}-\d{2}-\d{2}T/.test(String(entry?.updatedAt ?? ""))
     ? String(entry.updatedAt)
     : createdAt;
+  const data = cleanWorkspace(entry?.data);
   return {
     id,
     name: workspaceName(entry?.name, fallbackName),
     staffType: workspaceTypes.has(entry?.staffType) ? entry.staffType : "nurses",
     createdAt,
     updatedAt,
-    data: cleanWorkspace(entry?.data),
+    data,
+    // The annual VL matrix lives beside the schedule data, so schedule saves never touch it.
+    vlMatrix: cleanVlMatrix(entry?.vlMatrix, data.nurses),
   };
 }
 
@@ -183,6 +187,7 @@ export function cleanWorkspaceCollection(input, user = {}, now = new Date().toIS
       : workspaces[0].id;
     return { schemaVersion: workspaceCollectionVersion, activeWorkspaceId, workspaces };
   }
+  const data = cleanWorkspace(input);
   return {
     schemaVersion: workspaceCollectionVersion,
     activeWorkspaceId: "primary",
@@ -193,7 +198,8 @@ export function cleanWorkspaceCollection(input, user = {}, now = new Date().toIS
         staffType: "nurses",
         createdAt: now,
         updatedAt: now,
-        data: cleanWorkspace(input),
+        data,
+        vlMatrix: cleanVlMatrix(undefined, data.nurses),
       },
     ],
   };

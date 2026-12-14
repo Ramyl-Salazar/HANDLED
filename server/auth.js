@@ -80,6 +80,34 @@ export function readRequestToken(token, secret, now = Date.now()) {
   }
 }
 
+export function createVlToken(payload, secret) {
+  const value = encode(JSON.stringify({ ...payload, purpose: 'vl-matrix' }))
+  return `${value}.${sign(value, secret)}`
+}
+
+export function readVlToken(token, secret, now = Date.now()) {
+  if (!token || !secret) return null
+  const [payload, signature, extra] = String(token).split('.')
+  if (!payload || !signature || extra || !safeEqual(signature, sign(payload, secret))) return null
+  try {
+    const value = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+    if (
+      value.purpose !== 'vl-matrix' ||
+      typeof value.username !== 'string' ||
+      typeof value.workspaceId !== 'string' ||
+      !/^(primary|ws_[a-z0-9]{16,48})$/.test(value.workspaceId) ||
+      typeof value.version !== 'string' ||
+      value.version.length < 16 ||
+      value.version.length > 120 ||
+      (value.nurseId !== undefined && typeof value.nurseId !== 'string') ||
+      (value.exp !== undefined && (!Number.isFinite(value.exp) || value.exp <= now))
+    ) return null
+    return value
+  } catch {
+    return null
+  }
+}
+
 export function cookieValue(cookieHeader, name) {
   const entry = String(cookieHeader ?? '').split(';').map((item) => item.trim()).find((item) => item.startsWith(`${name}=`))
   if (!entry) return ''

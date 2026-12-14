@@ -9,6 +9,7 @@ import {
 import {
   AlertTriangle,
   BarChart3,
+  CalendarRange,
   Bell,
   CalendarDays,
   Check,
@@ -118,8 +119,9 @@ import {
   downloadScheduleWorkbook,
   rowsFromPreferenceWorkbook,
 } from "./workbook";
+import { StaffVlPage, VlMatrixView } from "./vlMatrix";
 
-type AppView = "schedule" | "preferences" | "reports" | "team" | "rules";
+type AppView = "schedule" | "preferences" | "reports" | "team" | "rules" | "vl";
 type SessionUser = {
   username: string;
   name: string;
@@ -340,6 +342,7 @@ const viewMeta: Record<AppView, { eyebrow: string; title: string }> = {
   reports: { eyebrow: "WORKFORCE INSIGHTS", title: "Schedule reports" },
   team: { eyebrow: "EMERGENCY DEPARTMENT", title: "Nursing team" },
   rules: { eyebrow: "SCHEDULING CONTROLS", title: "Coverage rules" },
+  vl: { eyebrow: "ANNUAL LEAVE / 2027", title: "VL Matrix 2027" },
 };
 
 const initialRequests = createSeedRequests(demoNurses);
@@ -6086,7 +6089,9 @@ function SchedulingApp({
           }
         : view === "team"
           ? { ...viewMeta.team, title: `${staffSingular[0].toUpperCase()}${staffSingular.slice(1)} team` }
-          : viewMeta[view];
+          : view === "vl"
+            ? { ...viewMeta.vl, eyebrow: `${staffLabel.toUpperCase()} / ANNUAL LEAVE 2027` }
+            : viewMeta[view];
   const activeWorkspace =
     workspaceList.find((workspace) => workspace.id === activeWorkspaceId) ??
     (!user.isDemo
@@ -7161,6 +7166,15 @@ function SchedulingApp({
             <Users size={18} />
             <span>{staffLabel} team</span>
           </button>
+          <p>ANNUAL</p>
+          <button
+            className={view === "vl" ? "active" : ""}
+            type="button"
+            onClick={() => navigate("vl")}
+          >
+            <CalendarRange size={18} />
+            <span>VL Matrix 2027</span>
+          </button>
           <p>CONFIGURATION</p>
           <button
             className={view === "rules" ? "active" : ""}
@@ -7265,7 +7279,7 @@ function SchedulingApp({
               <Bell size={19} />
               <i />
             </button>
-            {view === "preferences" || view === "reports" ? null : (
+            {view === "preferences" || view === "reports" || view === "vl" ? null : (
               <button
                 className="primary-button"
                 type="button"
@@ -7380,6 +7394,16 @@ function SchedulingApp({
               requirementMap={requirementMap}
               nurseList={nurseList}
               shiftDefinitions={settings.shiftDefinitions}
+            />
+          ) : view === "vl" ? (
+            <VlMatrixView
+              key={activeWorkspaceId ?? "primary"}
+              nurseList={nurseList}
+              staffLabel={staffLabel}
+              workspaceName={activeWorkspace?.name ?? "HANDLED Workspace"}
+              workspaceId={user.isDemo ? null : activeWorkspaceId}
+              isDemo={user.isDemo}
+              onNotice={setNotice}
             />
           ) : view === "team" ? (
             <TeamView
@@ -7506,6 +7530,7 @@ export default function App() {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const requestToken = new URLSearchParams(window.location.search).get("request");
+  const vlToken = new URLSearchParams(window.location.search).get("vl");
 
   useEffect(() => {
     let active = true;
@@ -7535,6 +7560,7 @@ export default function App() {
   }
 
   if (requestToken) return <StaffRequestPage token={requestToken} />;
+  if (vlToken) return <StaffVlPage token={vlToken} />;
 
   if (checkingSession)
     return (
