@@ -187,7 +187,9 @@ export async function POST(request) {
       (item) => item.id === nursePayload.nurseId,
     );
     if (!nurse) return json({ error: "Nurse record not found." }, 404);
-    const selected = Object.entries(body?.requests ?? {}).filter(
+    if (!body.requests || typeof body.requests !== "object" || Array.isArray(body.requests))
+      return json({ error: "Choose valid request dates." }, 400);
+    const selected = Object.entries(body.requests).filter(
       ([dayKey, choice]) => /^d(?:[0-9]|1[0-3])$/.test(dayKey) && choices.has(choice),
     );
     const activeDayKeys = new Set(
@@ -196,7 +198,7 @@ export async function POST(request) {
         .map((day) => day.key),
     );
     if (
-      selected.length !== Object.keys(body?.requests ?? {}).length ||
+      selected.length !== Object.keys(body.requests).length ||
       selected.length > context.record.requestPortal.maxRequests ||
       selected.some(([dayKey]) => !activeDayKeys.has(dayKey))
     )
