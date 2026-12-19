@@ -12,11 +12,21 @@ import {
 } from "./vlMatrix.js";
 
 // ---------- in-memory stand-in for Neon ----------
-const store = { data: null, audit: [] };
+const store = { data: null, version: 1, audit: [], conflicts: 0 };
 function run(query) {
-  if (query.text.includes("SELECT data")) return store.data ? [{ data: structuredClone(store.data) }] : [];
+  if (query.text.startsWith("SELECT data")) return store.data ? [{ data: structuredClone(store.data), version: store.version }] : [];
+  if (query.text.startsWith("WITH updated AS")) {
+    if (query.values[2] !== store.version) {
+      store.conflicts++;
+      return [];
+    }
+    store.data = structuredClone(query.values[0]);
+    store.version++;
+    store.audit.push(query.values[3]);
+    return [{ account_username: query.values[1] }];
+  }
   if (query.text.startsWith("INSERT INTO ace_workspaces")) store.data = structuredClone(query.values[1]);
-  else if (query.text.startsWith("UPDATE ace_workspaces")) store.data = structuredClone(query.values[0]);
+  else if (query.text.startsWith("UPDATE ace_workspaces")) { store.data = structuredClone(query.values[0]); store.version++; }
   else if (query.text.startsWith("INSERT INTO ace_audit_log")) store.audit.push(query.values[1]);
   return [];
 }
@@ -57,6 +67,8 @@ const settings = {
 
 function seed() {
   store.audit = [];
+  store.version = 1;
+  store.conflicts = 0;
   store.data = {
     schemaVersion: 2,
     activeWorkspaceId: "primary",
@@ -213,6 +225,23 @@ describe("VL matrix API", () => {
     expect(overlapping.status).toBe(200);
     expect(overlapping.body.othersByDate["2027-08-16"]).toBe(1);
     expect(store.audit.some((entry) => entry.nurseId === "O-201")).toBe(true);
+  });
+
+  it("preserves both staff submissions when they race on the same workspace version", async () => {
+    const token = await openLink();
+    const first = (await verify(token, "O-201", "Dizon")).body.nurseToken;
+    const second = (await verify(token, "O-203", "Vinluan")).body.nurseToken;
+    const [firstResult, secondResult] = await Promise.all([
+      staff(token, { action: "submit", nurseToken: first, dates: sevenDays }),
+      staff(token, { action: "submit", nurseToken: second, dates: sevenDays }),
+    ]);
+    expect(firstResult.status).toBe(200);
+    expect(secondResult.status).toBe(200);
+    const matrix = (await manager("GET")).body.matrix;
+    expect(matrix.picks["O-201"]).toEqual(sevenDays);
+    expect(matrix.picks["O-203"]).toEqual(sevenDays);
+    expect(store.conflicts).toBeGreaterThan(0);
+    expect(store.audit.filter((entry) => entry.nurseId === "O-201" || entry.nurseId === "O-203")).toHaveLength(2);
   });
 
   it("accepts surnames without suffixes or accents", async () => {

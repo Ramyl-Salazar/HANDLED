@@ -51,12 +51,12 @@ async function loadContext(request) {
   if (!sql) return null;
   await ensureSchema(sql);
   const rows =
-    await sql`SELECT data FROM ace_workspaces WHERE account_username = ${payload.username} LIMIT 1`;
+    await sql`SELECT data, version FROM ace_workspaces WHERE account_username = ${payload.username} LIMIT 1`;
   if (!rows[0]?.data) return null;
   const collection = cleanWorkspaceCollection(rows[0].data, { username: payload.username });
   const entry = workspaceEntry(collection, payload.workspaceId);
   if (!entry || entry.vlMatrix.portal?.version !== payload.version) return null;
-  return { payload, sql, collection, entry, matrix: entry.vlMatrix };
+  return { payload, sql, collection, entry, matrix: entry.vlMatrix, version: rows[0].version };
 }
 
 function linkSummary(context) {
@@ -122,7 +122,7 @@ export async function POST(request) {
     return json({ error: "Invalid request." }, 400);
   }
   try {
-    const context = await loadContext(request);
+    let context = await loadContext(request);
     if (!context) return json({ error: "This VL link is invalid or has been replaced." }, 404);
     const action = String(body?.action ?? "");
     if (action === "verify") {
@@ -154,40 +154,57 @@ export async function POST(request) {
       staff.version !== context.payload.version
     )
       return json({ error: "Your session expired. Enter your Employee ID and surname again." }, 401);
-    const nurse = context.entry.data.nurses.find((item) => item.id === staff.nurseId);
-    if (!nurse) return json({ error: "Staff record not found." }, 404);
-    const state = vlLinkState(context.matrix);
-    if (state !== "open")
-      return json(
-        {
-          error:
-            state === "finalized"
-              ? "The leave matrix is final. Ask your head nurse to change your days."
-              : "This VL link is closed. Ask your head nurse to change your days.",
-        },
-        409,
-      );
     const dates = Array.isArray(body?.dates) ? body.dates.map(String).sort() : [];
-    const error = vlPickError(vlWindow(nurse.dateHired), vlHolidayMap(context.matrix.holidays), dates, {
-      exact: true,
-    });
-    if (error) return json({ error }, 400);
-    const submittedAt = new Date().toISOString();
-    context.matrix.picks[nurse.id] = dates;
-    context.matrix.submittedAt[nurse.id] = submittedAt;
-    context.matrix.editedBy[nurse.id] = "staff";
-    context.entry.vlMatrix = cleanVlMatrix(context.matrix, context.entry.data.nurses);
-    const cleaned = cleanWorkspaceCollection(
-      context.collection,
-      { username: context.payload.username },
-      submittedAt,
-    );
-    await context.sql.transaction([
-      context.sql`UPDATE ace_workspaces SET data = ${cleaned}, version = version + 1, updated_at = NOW() WHERE account_username = ${context.payload.username}`,
-      context.sql`INSERT INTO ace_audit_log (account_username, action, metadata) VALUES (${context.payload.username}, 'vl_staff_submitted', ${{ workspaceId: context.entry.id, nurseId: nurse.id, dayCount: dates.length }})`,
-    ]);
-    context.matrix = workspaceEntry(cleaned, context.entry.id).vlMatrix;
-    return json({ ok: true, ...staffView(context, nurse) });
+    // Another submission can save between load and write. Retry against fresh data
+    // so one staff member's picks do not replace another's.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (!context || context.payload.version !== staff.version)
+        return json({ error: "This VL link is invalid or has been replaced." }, 404);
+      const nurse = context.entry.data.nurses.find((item) => item.id === staff.nurseId);
+      if (!nurse) return json({ error: "Staff record not found." }, 404);
+      const state = vlLinkState(context.matrix);
+      if (state !== "open")
+        return json(
+          {
+            error:
+              state === "finalized"
+                ? "The leave matrix is final. Ask your head nurse to change your days."
+                : "This VL link is closed. Ask your head nurse to change your days.",
+          },
+          409,
+        );
+      const error = vlPickError(vlWindow(nurse.dateHired), vlHolidayMap(context.matrix.holidays), dates, {
+        exact: true,
+      });
+      if (error) return json({ error }, 400);
+      const submittedAt = new Date().toISOString();
+      context.matrix.picks[nurse.id] = dates;
+      context.matrix.submittedAt[nurse.id] = submittedAt;
+      context.matrix.editedBy[nurse.id] = "staff";
+      context.entry.vlMatrix = cleanVlMatrix(context.matrix, context.entry.data.nurses);
+      const cleaned = cleanWorkspaceCollection(
+        context.collection,
+        { username: context.payload.username },
+        submittedAt,
+      );
+      // The audit row is inserted only when the conditional update succeeds.
+      const saved = await context.sql`
+        WITH updated AS (
+          UPDATE ace_workspaces SET data = ${cleaned}, version = version + 1, updated_at = NOW()
+          WHERE account_username = ${context.payload.username} AND version = ${context.version}
+          RETURNING account_username
+        )
+        INSERT INTO ace_audit_log (account_username, action, metadata)
+        SELECT account_username, 'vl_staff_submitted', ${{ workspaceId: context.entry.id, nurseId: nurse.id, dayCount: dates.length }}
+        FROM updated RETURNING account_username
+      `;
+      if (saved.length) {
+        context.matrix = workspaceEntry(cleaned, context.entry.id).vlMatrix;
+        return json({ ok: true, ...staffView(context, nurse) });
+      }
+      context = await loadContext(request);
+    }
+    return json({ error: "The VL matrix changed while saving. Please try again." }, 409);
   } catch {
     return json({ error: "Your leave days could not be saved." }, 503);
   }
