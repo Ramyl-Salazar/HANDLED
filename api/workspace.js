@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { database, ensureSchema } from "../server/db.js";
 import { isSameOrigin, json, userFromRequest } from "../server/auth.js";
-import { cleanVlMatrix } from "../server/vlMatrix.js";
+import { cleanVlMatrix, isValidIsoDate } from "../server/vlMatrix.js";
 
 const preferenceValues = new Set([
   "preferred",
@@ -237,7 +237,7 @@ async function saveCollection(sql, username, collection, action, metadata = {}) 
   ]);
 }
 
-export function cleanWorkspace(input) {
+export function cleanWorkspace(input, { strictDates = false } = {}) {
   if (!input || typeof input !== "object") throw new Error("Invalid workspace");
   const rawNurses = Array.isArray(input.nurses) ? input.nurses : [];
   if (rawNurses.length > 500) throw new Error("Roster limit exceeded");
@@ -271,9 +271,11 @@ export function cleanWorkspace(input) {
       name.length > 120 ||
       firstName.length < 1 ||
       surname.length < 1 ||
-      (dateHired && !/^\d{4}-\d{2}-\d{2}$/.test(dateHired)) ||
+      (dateHired && (!/^\d{4}-\d{2}-\d{2}$/.test(dateHired) ||
+        (strictDates && !isValidIsoDate(dateHired)))) ||
       (employmentEndDate &&
         (!/^\d{4}-\d{2}-\d{2}$/.test(employmentEndDate) ||
+          (strictDates && !isValidIsoDate(employmentEndDate)) ||
           (dateHired && employmentEndDate < dateHired))) ||
       !role ||
       !Number.isInteger(targetShifts) ||
@@ -947,7 +949,7 @@ export async function PUT(request) {
       : new URL(request.url).searchParams.get("workspace");
     if (requestedWorkspaceId && !workspaceIdPattern.test(requestedWorkspaceId))
       return json({ error: "Invalid workspace." }, 400);
-    workspace = cleanWorkspace(body?.workspace ?? body);
+    workspace = cleanWorkspace(body?.workspace ?? body, { strictDates: true });
   } catch {
     return json({ error: "The workspace data is invalid." }, 400);
   }
@@ -1074,7 +1076,7 @@ export async function POST(request) {
       ? cleanWorkspaceCollection(rows[0].data, user, now)
       : null;
     if (action === "create") {
-      const data = cleanWorkspace(body?.workspace);
+      const data = cleanWorkspace(body?.workspace, { strictDates: true });
       if (!collection) {
         collection = {
           schemaVersion: workspaceCollectionVersion,

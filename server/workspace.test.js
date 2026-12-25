@@ -89,6 +89,34 @@ describe("workspace validation", () => {
     ).toThrow("Invalid nurse record");
   });
 
+  it("rejects impossible staff dates while accepting leap days", () => {
+    for (const changes of [
+      { dateHired: "2026-02-30" },
+      { employmentEndDate: "2026-13-01" },
+      { dateHired: "2025-02-29" },
+    ]) {
+      expect(() =>
+        cleanWorkspace({
+          ...valid,
+          nurses: [{ ...valid.nurses[0], ...changes }],
+        }, { strictDates: true }),
+      ).toThrow("Invalid nurse record");
+    }
+
+    expect(cleanWorkspace({
+      ...valid,
+      nurses: [{ ...valid.nurses[0], dateHired: "2024-02-29", employmentEndDate: "2024-03-01" }],
+    }, { strictDates: true }).nurses[0]).toMatchObject({
+      dateHired: "2024-02-29",
+      employmentEndDate: "2024-03-01",
+    });
+
+    expect(cleanWorkspaceCollection({
+      ...valid,
+      nurses: [{ ...valid.nurses[0], dateHired: "2026-02-30" }],
+    }).workspaces[0].data.nurses[0].dateHired).toBe("2026-02-30");
+  });
+
   it("keeps supported non-working preferences and removes legacy incidents", () => {
     const workspace = cleanWorkspace({
       ...valid,
