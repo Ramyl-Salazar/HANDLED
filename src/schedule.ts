@@ -218,7 +218,13 @@ export function areConsecutiveShifts(
   first: ShiftDefinition,
   second: ShiftDefinition,
 ): boolean {
-  return first.end === second.start || second.end === first.start;
+  const firstStart = minutesFromClock(first.start);
+  const secondStart = minutesFromClock(second.start);
+  const firstEnd = minutesFromClock(first.end);
+  const secondEnd = minutesFromClock(second.end);
+  const firstEndOnSchedule = firstEnd <= firstStart ? firstEnd + 1440 : firstEnd;
+  const secondEndOnSchedule = secondEnd <= secondStart ? secondEnd + 1440 : secondEnd;
+  return firstEndOnSchedule === secondStart || secondEndOnSchedule === firstStart;
 }
 
 export function scheduledHours(

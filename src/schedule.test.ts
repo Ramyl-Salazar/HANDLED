@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  areConsecutiveShifts,
   buildDraft,
   completedShiftCount,
   copyPreferencesForRoster,
@@ -182,6 +183,33 @@ describe("HANDLED weekly schedule generation", () => {
         { [nurse.id]: { overtime: false, doubleShift: true } },
       ),
     ).toHaveLength(1);
+  });
+
+  it("does not treat a morning and overnight shift on the same day as consecutive", () => {
+    const morning = shifts.find((shift) => shift.code === "morning")!;
+    const afternoon = shifts.find((shift) => shift.code === "afternoon")!;
+    const night = shifts.find((shift) => shift.code === "night")!;
+    expect(areConsecutiveShifts(morning, afternoon)).toBe(true);
+    expect(areConsecutiveShifts(afternoon, night)).toBe(true);
+    expect(areConsecutiveShifts(morning, night)).toBe(false);
+    expect(areConsecutiveShifts(night, morning)).toBe(false);
+
+    const nurse = nurses[0];
+    const assignments = { [shiftKey("mon", "morning")]: [nurse.id] };
+    const preferences = {
+      [preferenceKey(nurse.id, "mon", "night")]: "preferred",
+    } as ReturnType<typeof createSeedPreferences>;
+    expect(
+      getCandidates(
+        assignments,
+        preferences,
+        "mon",
+        "night",
+        [nurse],
+        undefined,
+        { [nurse.id]: { overtime: false, doubleShift: true } },
+      ),
+    ).toHaveLength(0);
   });
 });
 
